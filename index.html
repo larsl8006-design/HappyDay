@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Boss Birthday Quest | С днём рождения, Шеф!</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,500;14..32,700;14..32,900&display=swap');
+
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --gold: #FFD966;
+            --gold-glow: #FFB347;
+            --accent: #00E0FF;
+            --accent-dark: #0099cc;
+            --glass: rgba(20, 20, 35, 0.55);
+            --border: rgba(255, 215, 0, 0.3);
+            --wood-dark: #2E1E12;
+            --wood-light: #5C3A21;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background: radial-gradient(circle at 20% 30%, #0B0C1A, #010101);
+            color: white;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            touch-action: pan-x pan-y; 
+        }
+
+        /* анимированный фон */
+        .bg-aura {
+            position: fixed;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(0, 224, 255, 0.2) 0%, rgba(255, 217, 102, 0.05) 70%, transparent 100%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: -1;
+            filter: blur(70px);
+            animation: floatGlow 12s infinite alternate ease-in-out;
+        }
+
+        @keyframes floatGlow {
+            0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.5;}
+            100% { transform: translate(-50%, -50%) scale(1.7); opacity: 1;}
+        }
+
+        .screen {
+            position: fixed;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 20px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            backdrop-filter: blur(3px);
+            overflow-y: auto;
+        }
+
+        .active {
+            display: flex;
+            opacity: 1;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--gold), #FFB347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            margin: 0 0 8px 0;
+        }
+
+        .sub {
+            font-size: 0.85rem;
+            color: rgba(255,255,210,0.7);
+            font-weight: 300;
+            margin-bottom: 28px;
+            letter-spacing: 0.5px;
+        }
+
+        /* telegram стикер уведомление */
+        #tg-notify {
+            position: fixed;
+            top: -130px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.95);
+            width: calc(100% - 48px);
+            max-width: 360px;
+            background: rgba(20, 22, 36, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 60px;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,215,0,0.2);
+            z-index: 1000;
+            transition: 0.4s cubic-bezier(0.34, 1.2, 0.64, 1);
+            border: 1px solid rgba(255,215,0,0.4);
+        }
+
+        .tg-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(145deg, #2AABEE, #1E88E5);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .tg-name {
+            font-weight: 800;
+            font-size: 0.95rem;
+            display: block;
+            color: #FFD966;
+        }
+
+        .tg-msg {
+            font-size: 0.8rem;
+            color: #e2e2e8;
+            font-weight: 500;
+        }
+
+        /* деревянные карточки с царапками */
+        .wood-card {
+            width: 310px;
+            margin: 14px auto;
+            border-radius: 28px;
+            background: linear-gradient(145deg, #4F2F1D, #2D1B0F);
+            border: 1px solid #D4A373;
+            box-shadow: 0 12px 20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,200,0.1);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .wish-text {
+            padding: 28px 20px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-align: center;
+            color: #FFE4B5;
+            text-shadow: 0 1px 2px black;
+            letter-spacing: 0.3px;
+        }
+
+        canvas.scratch-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        /* сфера энергии */
+        .orb-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 15px auto;
+        }
+
+        .orb {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 35% 35%, #40FFFF, #0055AA);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            cursor: pointer;
+            box-shadow: 0 0 40px #00ccff, inset 0 5px 15px rgba(255,255,200,0.6);
+            transition: transform 0.07s linear;
+            will-change: transform;
+        }
+
+        .orb:active {
+            transform: scale(0.94);
+        }
+
+        .progress-bg {
+            width: 260px;
+            height: 8px;
+            background: rgba(0,0,0,0.6);
+            border-radius: 20px;
+            margin-top: 28px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        #bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #FFD966, #FF8C00);
+            border-radius: 20px;
+            transition: width 0.1s linear;
+        }
+
+        /* зона подарков */
+        .gift-zone {
+            width: 300px;
+            height: 320px;
+            background: rgba(10, 8, 20, 0.7);
+            border-radius: 36px;
+            border: 2px dashed rgba(255,215,0,0.5);
+            position: relative;
+            margin: 20px auto;
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+        }
+
+        #gift {
+            position: absolute;
+            font-size: 52px;
+            cursor: pointer;
+            filter: drop-shadow(0 0 12px #FFC107);
+            transition: all 0.08s linear;
+            will-change: left, top;
+        }
+
+        #gift:active {
+            transform: scale(0.85);
+        }
+
+        .btn {
+            padding: 16px 42px;
+            background: linear-gradient(95deg, rgba(255,215,0,0.15), rgba(255,200,50,0.05));
+            border: 1.5px solid #FFD966;
+            color: #FFE4A4;
+            border-radius: 60px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            letter-spacing: 1.5px;
+            backdrop-filter: blur(8px);
+            transition: 0.2s;
+            cursor: pointer;
+            margin-top: 22px;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+            background: rgba(255,200,0,0.3);
+        }
+
+        /* свечи */
+        .candle-set {
+            display: flex;
+            gap: 28px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .cndl {
+            font-size: 44px;
+            cursor: pointer;
+            opacity: 0.35;
+            filter: grayscale(0.7);
+            transition: 0.2s;
+            display: inline-block;
+        }
+
+        .cndl.on {
+            opacity: 1;
+            filter: grayscale(0);
+            text-shadow: 0 0 20px #ffaa33;
+            transform: scale(1.08);
+        }
+
+        #cake {
+            font-size: 110px;
+            transition: 0.4s cubic-bezier(0.34, 1.2, 0.64, 1);
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5));
+        }
+
+        .glow-text {
+            color: #FFD966;
+            font-weight: bold;
+        }
+
+        footer {
+            margin-top: 20px;
+            font-size: 11px;
+            opacity: 0.5;
+        }
+
+        @keyframes bounceSoft {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.08); text-shadow: 0 0 25px gold; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-aura"></div>
+
+<!-- Telegram уведомление (стиль) -->
+<div id="tg-notify">
+    <div class="tg-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.2-.08-.06-.19-.04-.27-.02-.11.02-1.93 1.23-5.46 3.62-.51.35-.98.52-1.4.51-.46-.01-1.35-.26-2.01-.48-.81-.27-1.45-.42-1.39-.88.03-.24.37-.48 1.02-.73 4-1.74 6.67-2.88 8.01-3.43 3.81-1.56 4.6-1.83 5.12-1.84.11 0 .37.03.54.17.14.11.18.27.2.39-.01.06-.01.12-.02.17z"/></svg>
+    </div>
+    <div class="tg-content">
+        <span class="tg-name">🔥 Бобик Торопыга</span>
+        <span class="tg-msg">Шеф, ты где? Жму на газ! ⏰🎁</span>
+    </div>
+</div>
+
+<!-- Экран 0: титры -->
+<div id="s0" class="screen active">
+    <div id="typewriter" style="font-size: 1.2rem; font-weight: 400; max-width: 280px; line-height: 1.4; color: #ddd;"></div>
+    <button id="btn0" class="btn" style="display:none;" onclick="toScreen(1)">⚡ ЗАПУСТИТЬ КВЕСТ ⚡</button>
+</div>
+
+<!-- Экран 1: стирание пожеланий -->
+<div id="s1" class="screen">
+    <h1>👑 ТЫ — НАСТОЯЩИЙ БОСС</h1>
+    <div class="sub">Сотри защитный слой, чтобы забрать силу пожеланий</div>
+    <div class="wood-card" data-scratch="0">
+        <div class="wish-text">✨ Пусть удача бежит за тобой по пятам ✨</div>
+        <canvas class="scratch-layer" width="310" height="100"></canvas>
+    </div>
+    <div class="wood-card" data-scratch="1">
+        <div class="wish-text">🏆 Только первые места и рекордный успех 🏆</div>
+        <canvas class="scratch-layer" width="310" height="100"></canvas>
+    </div>
+    <div class="wood-card" data-scratch="2">
+        <div class="wish-text">💎 Адреналин, любовь и лучшие друзья 💎</div>
+        <canvas class="scratch-layer" width="310" height="100"></canvas>
+    </div>
+    <button id="btn1" class="btn" style="display:none;" onclick="toScreen(2)">✨ ДАЛЬШЕ ✨</button>
+</div>
+
+<!-- Экран 2: тапалка сферы -->
+<div id="s2" class="screen">
+    <h1>🔮 КРИСТАЛЛ СИЛЫ</h1>
+    <div class="sub">Заряди начальническую энергетику! 50 ударов</div>
+    <div class="orb-container" onclick="chargeEnergy()">
+        <div class="orb" id="orb">💎</div>
+    </div>
+    <div class="progress-bg"><div id="bar"></div></div>
+    <p id="counter" style="font-weight: 800; color:#FFD966; margin-top: 12px;">ЗАРЯД: 0%</p>
+    <button id="btn2" class="btn" style="display:none;" onclick="toScreen(3)">💥 ВЗЛЕТАЕМ 💥</button>
+</div>
+
+<!-- Экран 3: ловля подарков -->
+<div id="s3" class="screen">
+    <h1>🎁 ПОДГОН ОТ ВСЕЛЕННОЙ</h1>
+    <div class="sub">Лови настроение 15 раз! Быстрее, босс!</div>
+    <div class="gift-zone" id="giftZone">
+        <div id="gift" onclick="catchPresent()">🎁</div>
+    </div>
+    <p id="g-count" style="font-size: 1.4rem; font-weight: 800; color: #FFC857;">0 / 15</p>
+    <button id="btn3" class="btn" style="display:none;" onclick="toScreen(4)">🎉 ФИНАЛ 🎉</button>
+</div>
+
+<!-- Экран 4: день рождения и свечи -->
+<div id="s4" class="screen">
+    <h1 style="font-size: 2.3rem;">🌟 С ДНЁМ РОЖДЕНИЯ, ШЕФ! 🌟</h1>
+    <p style="color:#FFD966; font-weight: 600;">Ты зажёг этот квест, а теперь зажги свечи</p>
+    <div class="candle-set">
+        <span class="cndl" onclick="lightCandle(this)">🕯️</span>
+        <span class="cndl" onclick="lightCandle(this)">🕯️</span>
+        <span class="cndl" onclick="lightCandle(this)">🕯️</span>
+    </div>
+    <div id="cake">🎂</div>
+    <div class="sub" style="margin-top: 20px;">p.s. Бобик гордится тобой 🔥</div>
+    <footer>⭐ ты — легенда ⭐</footer>
+</div>
+
+<script>
+    // ------------------- Печатный текст -------------------
+    const greetingText = "Этот квест создан для тебя, настоящего босса. Постарайся, Бобик уже заждался... 🐕";
+    let typeIdx = 0;
+    const typewriterEl = document.getElementById("typewriter");
+    function typeEffect() {
+        if (typeIdx < greetingText.length) {
+            typewriterEl.innerHTML += greetingText.charAt(typeIdx);
+            typeIdx++;
+            setTimeout(typeEffect, 48);
+        } else {
+            document.getElementById("btn0").style.display = "inline-block";
+        }
+    }
+    window.onload = () => {
+        typeEffect();
+        initScratchCards();
+    };
+
+    // Переключение экранов
+    function toScreen(n) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        const nextScreen = document.getElementById('s' + n);
+        nextScreen.classList.add('active');
+        
+        // Показать Telegram-уведомление при переходе на 2-й экран (энергия)
+        if (n === 2) {
+            setTimeout(() => showTelegramAlert(), 800);
+        }
+        // Если экран 3 (ловля) - запускаем движение подарка
+        if (n === 3) {
+            resetGiftPosition();
+            if (typeof giftInterval !== 'undefined') clearInterval(giftInterval);
+            startMovingGift();
+        }
+        if (n === 4) {
+            playConfettiFull();
+        }
+    }
+
+    // стильное tg уведомление
+    function showTelegramAlert() {
+        const tgDiv = document.getElementById('tg-notify');
+        tgDiv.style.top = "22px";
+        tgDiv.style.transform = "translateX(-50%) scale(1)";
+        setTimeout(() => {
+            tgDiv.style.top = "-130px";
+        }, 4800);
+    }
+
+    // ---------- 1. МЕХАНИКА СТИРАНИЯ (скретч-карты) ----------
+    let scratchedCount = 0;
+    function initScratchCards() {
+        const cards = document.querySelectorAll('.wood-card');
+        cards.forEach((card, idx) => {
+            const canvas = card.querySelector('.scratch-layer');
+            if (!canvas) return;
+            const rectCard = card.getBoundingClientRect();
+            canvas.width = 310;
+            canvas.height = 100;
+            const ctx = canvas.getContext('2d');
+            // закрашиваем серым металлическим слоем "под дерево"
+            ctx.fillStyle = '#5C3A21';
+            ctx.fillRect(0, 0, 310, 100);
+            ctx.fillStyle = '#D2A679';
+            ctx.font = "bold 14px 'Inter'";
+            ctx.fillText("〰️ Сотри меня 〰️", 100, 55);
+            ctx.globalCompositeOperation = 'source-over';
+            
+            let isCleared = false;
+            function scratchEffect(e) {
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                let clientX, clientY;
+                if (e.touches) {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                } else {
+                    clientX = e.clientX;
+                    clientY = e.clientY;
+                }
+                let x = (clientX - rect.left) * scaleX;
+                let y = (clientY - rect.top) * scaleY;
+                if (x < 0) x = 0; if (x > canvas.width) x = canvas.width;
+                if (y < 0) y = 0; if (y > canvas.height) y = canvas.height;
+                
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.beginPath();
+                ctx.arc(x, y, 18, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Проверка на прозрачность (очищено больше 70%)
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                let transparentPixels = 0;
+                for (let i = 3; i < imgData.data.length; i += 4) {
+                    if (imgData.data[i] === 0) transparentPixels++;
+                }
+                const percentCleared = transparentPixels / (canvas.width * canvas.height);
+                if (!isCleared && percentCleared > 0.72) {
+                    isCleared = true;
+                    scratchedCount++;
+                    if (scratchedCount >= 3) {
+                        const nextBtn = document.getElementById('btn1');
+                        if (nextBtn) nextBtn.style.display = "block";
+                    }
+                }
+            }
+            canvas.addEventListener('touchmove', scratchEffect, { passive: false });
+            canvas.addEventListener('mousemove', (e) => { if (e.buttons === 1) scratchEffect(e); });
+        });
+    }
+
+    // ---------- 2. ЭНЕРГИЯ ----------
+    let energy = 0;
+    function chargeEnergy() {
+        if (energy >= 100) return;
+        energy += 2.5;  // за 40 тапов = 100%
+        if (energy > 100) energy = 100;
+        document.getElementById('bar').style.width = energy + '%';
+        document.getElementById('counter').innerHTML = `ЗАРЯД: ${Math.floor(energy)}%`;
+        const orbDiv = document.getElementById('orb');
+        orbDiv.style.transform = 'scale(0.92)';
+        setTimeout(() => { if(orbDiv) orbDiv.style.transform = 'scale(1)'; }, 90);
+        if (energy >= 100) {
+            document.getElementById('btn2').style.display = 'block';
+        }
+    }
+
+    // ---------- 3. ЛОВЛЯ ПОДАРКОВ (динамическое движение) ----------
+    let giftsCatched = 0;
+    let moveInterval = null;
+    function startMovingGift() {
+        const gift = document.getElementById('gift');
+        if (!gift) return;
+        if (moveInterval) clearInterval(moveInterval);
+        moveInterval = setInterval(() => {
+            const zone = document.getElementById('giftZone');
+            if (!zone) return;
+            const maxW = zone.clientWidth - 70;
+            const maxH = zone.clientHeight - 70;
+            const randX = Math.max(5, Math.floor(Math.random() * maxW));
+            const randY = Math.max(5, Math.floor(Math.random() * maxH));
+            gift.style.transition = 'left 0.22s ease-out, top 0.22s ease-out';
+            gift.style.left = randX + 'px';
+            gift.style.top = randY + 'px';
+        }, 650);
+    }
+
+    function resetGiftPosition() {
+        const gift = document.getElementById('gift');
+        if (gift) {
+            gift.style.left = '20px';
+            gift.style.top = '20px';
+            gift.style.display = 'block';
+        }
+    }
+
+    function catchPresent() {
+        if (giftsCatched >= 15) return;
+        giftsCatched++;
+        document.getElementById('g-count').innerHTML = `${giftsCatched} / 15`;
+        // визуальный фидбек
+        const giftDiv = document.getElementById('gift');
+        giftDiv.style.transform = 'scale(0.7)';
+        setTimeout(() => { if(giftDiv) giftDiv.style.transform = 'scale(1)'; }, 100);
+        if (giftsCatched === 15) {
+            if (moveInterval) clearInterval(moveInterval);
+            document.getElementById('gift').style.display = 'none';
+            document.getElementById('btn3').style.display = 'block';
+        } else {
+            // моментально перемещаем подарок
+            const zone = document.getElementById('giftZone');
+            if (zone && giftDiv) {
+                const maxW = zone.clientWidth - 70;
+                const maxH = zone.clientHeight - 70;
+                giftDiv.style.left = Math.max(5, Math.floor(Math.random() * maxW)) + 'px';
+                giftDiv.style.top = Math.max(5, Math.floor(Math.random() * maxH)) + 'px';
+            }
+        }
+    }
+
+    // ---------- 4. СВЕЧИ И КОНФЕТТИ ----------
+    let litCandles = 0;
+    function lightCandle(elem) {
+        if (elem.classList.contains('on')) return;
+        elem.classList.add('on');
+        elem.innerText = '🔥';
+        litCandles++;
+        if (litCandles === 3) {
+            const cakeImg = document.getElementById('cake');
+            cakeImg.style.transform = 'scale(1.25)';
+            cakeImg.style.filter = 'drop-shadow(0 0 20px #FFAA33)';
+            massiveConfettiBlast();
+            // дополнительно звуковая имитация
+            playSilentFireworks();
+        }
+    }
+
+    function massiveConfettiBlast() {
+        for (let i = 0; i < 280; i++) {
+            const conf = document.createElement('div');
+            conf.style.position = 'fixed';
+            conf.style.width = Math.random() * 9 + 4 + 'px';
+            conf.style.height = conf.style.width;
+            conf.style.background = `hsl(${Math.random() * 360}, 85%, 60%)`;
+            conf.style.left = Math.random() * 100 + '%';
+            conf.style.top = '-20px';
+            conf.style.borderRadius = '50%';
+            conf.style.pointerEvents = 'none';
+            conf.style.zIndex = '9999';
+            conf.style.opacity = '0.9';
+            document.body.appendChild(conf);
+            const duration = 1500 + Math.random() * 1500;
+            const rotation = Math.random() * 720;
+            conf.animate([
+                { transform: `translateY(0) rotate(0deg)`, opacity: 1 },
+                { transform: `translateY(100vh) rotate(${rotation}deg)`, opacity: 0 }
+            ], { duration: duration, easing: 'cubic-bezier(0.2, 0.9, 0.4, 1)' });
+            setTimeout(() => conf.remove(), duration);
+        }
+    }
+
+    function playSilentFireworks() {
+        // эффект вспышек
+        for(let i=0;i<12;i++) {
+            const flash = document.createElement('div');
+            flash.style.position = 'fixed';
+            flash.style.inset = '0';
+            flash.style.background = `radial-gradient(circle, rgba(255,215,0,0.3) 0%, transparent 80%)`;
+            flash.style.pointerEvents = 'none';
+            flash.style.zIndex = '998';
+            document.body.appendChild(flash);
+            setTimeout(() => flash.remove(), 250);
+        }
+    }
+
+    function playConfettiFull() {
+        setTimeout(() => {
+            massiveConfettiBlast();
+        }, 200);
+    }
+
+    // для экрана 3 гарантируем движение при повторном входе
+    window.addEventListener('resize', () => {
+        if(document.getElementById('s3').classList.contains('active')) {
+            resetGiftPosition();
+            if (moveInterval) clearInterval(moveInterval);
+            startMovingGift();
+        }
+    });
+
+    // Дополнительная защита от багов: очистка интервалов при переходе
+    function clearGiftInterval() {
+        if (moveInterval) {
+            clearInterval(moveInterval);
+            moveInterval = null;
+        }
+    }
+
+    // перехват перехода, чтобы чистить интервалы
+    const originalToScreen = toScreen;
+    window.toScreen = function(n) {
+        if (n !== 3 && moveInterval) {
+            clearInterval(moveInterval);
+            moveInterval = null;
+        }
+        originalToScreen(n);
+    };
+    window.toScreen = window.toScreen.bind(this);
+    // переназначим глобально
+    window.toScreen = toScreen;
+
+    // также для кнопок в html вызывается toScreen
+    window.toScreen = toScreen;
+    window.chargeEnergy = chargeEnergy;
+    window.catchPresent = catchPresent;
+    window.lightCandle = lightCandle;
+    window.initScratchCards = initScratchCards;
+</script>
+</body>
+</html>
